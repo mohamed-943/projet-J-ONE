@@ -1,0 +1,568 @@
+% Rapport final du projet J-ONE (robot Sibo) - HESTIM
+% Compilation : pdflatex rapport_final.tex (deux fois, pour la table des matières)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=2.6cm,bottom=2.4cm,left=2.4cm,right=2.4cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{etoolbox}
+% Chaque grand titre commence une nouvelle page ; le bandeau « Partie » éventuel l'accompagne.
+\newcommand{\pendingpart}{}
+\pretocmd{\section}{\clearpage\pendingpart\gdef\pendingpart{}}{}{}
+\pretocmd{\subsection}{\Needspace{6\baselineskip}}{}{}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Couleurs ----------
+\definecolor{hblue}{RGB}{38,94,145}
+\definecolor{hlight}{RGB}{226,236,246}
+\definecolor{hgray}{RGB}{110,118,128}
+\definecolor{hborder}{RGB}{205,212,220}
+\definecolor{okbg}{RGB}{226,244,231}\definecolor{okfg}{RGB}{38,128,72}
+\definecolor{wipbg}{RGB}{253,240,214}\definecolor{wipfg}{RGB}{176,110,20}
+\definecolor{kobg}{RGB}{251,226,226}\definecolor{kofg}{RGB}{190,45,45}
+\definecolor{nabg}{RGB}{236,238,241}\definecolor{nafg}{RGB}{110,118,128}
+\definecolor{notebg}{RGB}{253,246,226}\definecolor{noteline}{RGB}{190,130,30}
+
+% ---------- Étiquettes d'état ----------
+\newcommand{\etiq}[3]{{\setlength{\fboxsep}{2pt}\colorbox{#1}{\scriptsize\bfseries\color{#2}\strut #3}}}
+\newcommand{\ok}[1]{\etiq{okbg}{okfg}{#1}}
+\newcommand{\wip}[1]{\etiq{wipbg}{wipfg}{#1}}
+\newcommand{\ko}[1]{\etiq{kobg}{kofg}{#1}}
+\newcommand{\na}[1]{\etiq{nabg}{nafg}{#1}}
+\newcommand{\code}[1]{{\small\ttfamily #1}}
+\newcommand{\ef}[1]{{\color{hblue}\ttfamily\small #1}}
+
+% ---------- Titres ----------
+\titleformat{\section}{\color{hblue}\Large\bfseries}{\thesection}{0.8em}{}[{\color{hblue}\titlerule[0.6pt]}]
+\titleformat{\subsection}{\color{black}\large\bfseries}{{\color{hblue}\thesubsection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .5ex}{1.2ex}
+\newcommand{\partie}[2]{\gdef\pendingpart{{\color{hgray}\small\scshape Partie #1 -- #2}\par\vspace{-1.2ex}%
+  \addcontentsline{toc}{part}{#1\quad #2}}}
+
+% ---------- En-tête ----------
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\raisebox{-0.25\height}{\includegraphics[height=9pt]{figures/logo_hestim.png}}\ \ {\color{hgray}\small Projet J-ONE -- robot Sibo}}
+\fancyhead[R]{{\color{hgray}\small Rapport final -- 2 décembre 2026}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+
+% ---------- Tableaux et légendes ----------
+\captionsetup[table]{labelsep=endash,font=small,labelfont=sc,skip=6pt}
+\captionsetup[figure]{labelsep=endash,font=small,labelfont=sc}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\entete}{\rowcolor{hlight}}
+
+% ---------- Encadrés ----------
+\newtcolorbox{synthese}{enhanced,colback=white,colframe=hblue!55,boxrule=0.5pt,arc=2pt,
+  borderline west={3pt}{0pt}{hblue},left=10pt,right=8pt,top=6pt,bottom=6pt}
+\newtcolorbox{remarque}{enhanced,colback=notebg,colframe=noteline!50,boxrule=0.4pt,arc=2pt,
+  borderline west={3pt}{0pt}{noteline},left=10pt,right=8pt,top=5pt,bottom=5pt}
+\newcommand{\kpi}[3]{%
+  \begin{tcolorbox}[width=0.237\linewidth,colback=white,colframe=hborder,boxrule=0.5pt,arc=2pt,
+    left=6pt,right=4pt,top=4pt,bottom=4pt,nobeforeafter,box align=top]
+  {\color{hgray}\footnotesize #1}\par\vspace{1pt}
+  {\Large\bfseries #2}\par\vspace{1pt}
+  {\color{hgray}\scriptsize #3}
+  \end{tcolorbox}}
+\newcommand{\kpirow}[4]{\noindent#1\hfill#2\hfill#3\hfill#4\par}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\setlist[itemize]{label=---}
+
+\begin{document}
+
+% =====================================================================
+% Page de garde
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}\setlength{\parindent}{0pt}
+\vspace*{1cm}
+\includegraphics[height=1.55cm]{figures/logo_hestim.png}
+
+\vspace{3.8cm}
+{\color{hblue}\small\ttfamily PROJET J-ONE · UNITREE G1-EDU}
+
+\vspace{0.6cm}
+{\LARGE\bfseries Mise en place d'un système d'interaction\\[2pt] homme-robot via l'IA générative et la\\[2pt] reconnaissance vocale\par}
+\vspace{0.25cm}
+{\Large\color{hgray} Rapport final\par}
+\vspace{0.35cm}
+\noindent{\color{hblue}\rule{\linewidth}{0.8pt}}
+
+\vspace{0.6cm}
+2 décembre 2026 \\[2pt]
+{\color{hgray} Vidéo de démonstration jointe}
+
+\vspace{1.2cm}
+{\bfseries Équipe}\\[3pt]
+Ake Mobio Ivan Junior\\
+Mohamed Traoré\\
+Kabré Yann\\
+Gastoundou Stevy
+
+\vfill
+\noindent{\sloppy\color{hgray}\small Sources : dépôt GitHub \code{mohamed-943/projet-J-ONE} (branche \code{main}, commit \code{5442448} ;
+branche \code{stt-transformer-junior}, commit \code{be55f12}), documentation technique et protocole d'évaluation du dépôt,
+mesures réalisées sur la Jetson Orin du G1, cahier des charges du 24/10/2026, point d'avancement du 02/11/2026.\par}
+\end{titlepage}
+
+% =====================================================================
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Synthèse}
+
+\begin{synthese}
+\textbf{Le robot converse.} Sibo, le Unitree G1-EDU de l'école, écoute, comprend et répond à voix haute,
+en français et en anglais, avec un pipeline vocal entièrement exécuté sur sa Jetson Orin, à l'exception du LLM cloud.
+\begin{itemize}
+  \item Les 12 exigences fonctionnelles sont implémentées et couvertes par \textbf{104 tests automatiques} (54 au point d'avancement).
+  \item \textbf{Le principal risque du point d'avancement est levé :} Whisper large-v3-turbo tourne désormais sur le GPU de la Jetson
+        (whisper.cpp compilé avec CUDA). Une phrase de 3~s est transcrite en 0,8~s, contre 3,4 à 4,6~s auparavant sur le processeur.
+  \item Sur le corpus d'évaluation, la transcription atteint un \textbf{WER de 1,6~\%}, et les 16 commandes \og Sibo, \dots\ \fg{} sont toutes reconnues.
+  \item Fonctions ajoutées depuis le point d'avancement : \textbf{interruption du robot pendant qu'il parle} (barge-in), langue de la conversation,
+        changement de langue à la voix, demande de répétition quand la transcription est douteuse.
+  \item La panne du micro du G1 survenue le 28/11 est résolue ; deux micros de secours (PC et USB) restent disponibles.
+  \item Reste à chiffrer, sur une campagne dédiée, une partie des cinq critères de validation, et à choisir le LLM cloud définitif par un benchmark.
+  \item \textbf{Volet recherche :} notre propre Transformer de reconnaissance vocale, entraîné de zéro sur 894~h de parole,
+        passe de 72,5~\% à \textbf{43,3~\% de WER} sur le test officiel, et tourne 70 fois plus vite que le temps réel sur un simple processeur.
+\end{itemize}
+\end{synthese}
+
+\vspace{4pt}
+\kpirow{\kpi{Exigences codées}{12 / 12}{EF-01 à EF-12}}
+       {\kpi{Tests automatiques}{104}{réussis, sans matériel}}
+       {\kpi{WER sur le robot}{1,6 \%}{corpus de 64 énoncés}}
+       {\kpi{Transcription GPU}{0,8 s}{phrase de 3 s, p50}}
+
+% =====================================================================
+\partie{A}{Pipeline vocal du robot}
+\section{Avancement par phase}
+
+Les cinq phases sont celles du planning du cahier des charges (section 8).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}p{1.9cm}LL@{}}
+\toprule
+\entete \textbf{Phase} & \textbf{État} & \textbf{Réalisé} & \textbf{Reste / limite} \\
+\midrule
+\textbf{1. Prise en main}\newline{\scriptsize SDK, mode développeur, PlayStream, LedControl}
+ & \ok{Terminée} & Accès SSH, SDK Python et CycloneDDS, haut-parleur, LED et micro validés. & -- \\
+\textbf{2. Briques isolées}\newline{\scriptsize VAD, STT, TTS mesurés seuls}
+ & \ok{Terminée} & Whisper sur le GPU (whisper.cpp), WER et temps mesurés sur la Jetson, voix Piper fr et en préchauffées. & -- \\
+\textbf{3. Intégration LLM}\newline{\scriptsize cloud, prompt, mémoire, bascule}
+ & \ok{Terminée} & Routeur cloud / local, prompt de Sibo, mémoire de 10 échanges, cache du LLM local, LLM local utilisé sur le robot. & LLM cloud définitif à choisir par un benchmark. \\
+\textbf{4. Pipeline complet}\newline{\scriptsize écoute $\rightarrow$ réponse, LED, journal}
+ & \ok{Terminée} & Conversation bilingue sur le robot, barge-in, clarification, commandes de langue, journal de chaque échange. & -- \\
+\textbf{5. Tests et démonstration}
+ & \wip{Partielle} & Protocoles d'évaluation et de distance outillés, mesures sur corpus, vidéo de démonstration. & Campagne avec plusieurs locuteurs, 30~min continues, Wi-Fi coupé. \\
+\bottomrule
+\end{tabularx}
+\caption{Avancement des cinq phases du projet}
+\end{table}
+
+% =====================================================================
+\section{Ce qui a été vérifié sur le robot}
+
+Relevés faits sur la Jetson Orin du G1. Les lignes en gras ont changé depuis le point d'avancement du 2 novembre.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}Lp{2.9cm}@{}}
+\toprule
+\entete \textbf{Élément} & \textbf{Résultat mesuré} & \textbf{État} \\
+\midrule
+LED de la tête, \code{LedControl()} & Code 0 pour vert, bleu, blanc et rouge & \ok{Validé} \\
+Haut-parleur, \code{PlayStream()} & PCM 16~kHz mono accepté (code 0), volume réglé à 100~\% & \ok{Validé} \\
+\textbf{Whisper sur GPU} & whisper.cpp v1.9.6 compilé avec CUDA 11.4 (architecture 87). large-v3-turbo q5\_0 : 0,8~s pour une phrase de 3~s, détection de langue comprise & \ok{Validé} \\
+\textbf{LLM local} & Premier jeton en 0,15 à 0,4~s grâce au cache d'Ollama, préchauffé au démarrage & \ok{Validé} \\
+\textbf{Micro du G1}\newline{\scriptsize multicast \ttfamily 239.168.123.161:5555} & 16~kHz exactement (91 trames en 2,9~s). Une panne apparue après le redémarrage du 28/11 a été résolue & \ok{Validé} \\
+\textbf{Micros de secours} & Micro du PC envoyé en UDP (\code{tools/micro\_pc.py}), micro USB lu par ALSA sur la Jetson & \ok{Disponibles} \\
+Système de la Jetson & Ubuntu 20.04, JetPack 5.1.1, CUDA 11.4, 15~Go de RAM. Python 3.11 installé à côté du 3.8 avec \code{uv} & \ok{Contourné} \\
+Gestionnaire \code{apt} & Toujours incohérent : PortAudio ne s'installe pas, d'où la lecture du micro USB par \code{arecord} & \wip{Contourné} \\
+\bottomrule
+\end{tabularx}
+\caption{Vérifications matérielles sur le G1}
+\end{table}
+
+% =====================================================================
+\section{Architecture finale}
+
+\begin{tcolorbox}[colback=hlight,colframe=hlight,arc=2pt,halign=center,left=6pt,right=6pt]
+\small Micro (G1, PC ou USB) $\rightarrow$ Silero VAD $\rightarrow$ Whisper large-v3-turbo sur GPU (FR / EN) $\rightarrow$ Filtre de confiance
+$\rightarrow$ Dialogue (langue, clarification) $\rightarrow$ Routeur LLM $\rightarrow$ \textbf{\color{hblue}LLM cloud} \emph{ou} LLM local (Ollama)
+$\rightarrow$ Piper (voix FR / EN) $\rightarrow$ PlayStream \\[3pt]
+\emph{En parallèle, pendant la réponse :} surveillance du barge-in $\rightarrow$ arrêt de la voix et reprise de l'écoute
+\end{tcolorbox}
+
+Tout tourne sur la Jetson, sauf le LLM cloud : seul le texte transcrit sort du robot (ENF-07).
+Le code compte 27 fichiers Python dans \code{jone/} (environ 5\,600 lignes avec les outils et les tests).
+Il se règle par \code{config.yaml}, complété sur chaque machine par un \code{config.local.yaml} non versionné.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}L@{}}
+\toprule
+\entete \textbf{Fonction ajoutée} & \textbf{Ce qu'elle fait} \\
+\midrule
+Whisper sur GPU\newline{\scriptsize\code{stt\_server.py}} & Le pipeline lance \code{whisper-server} s'il ne répond pas et l'interroge en HTTP. La fenêtre d'analyse est réduite à la durée de l'énoncé plus 3~s de marge. \\
+Détection de langue rapide & Whisper \emph{tiny} détecte la langue, puis le grand modèle transcrit en une seule passe. Français par défaut quand la détection hésite. \\
+Langue de la conversation\newline{\scriptsize\code{dialogue.py}} & La langue du dernier échange est gardée ; elle n'est quittée que si une autre langue l'emporte nettement sur un énoncé d'au moins 1,5~s. Oubliée après 2~min sans échange. \\
+Commandes de langue & \og Parle en anglais \fg, \og speak French \fg{} : traitées sans LLM, confirmées dans la nouvelle langue. \\
+Filtre de confiance & Rejet sous une confiance de $-1{,}1$, transcription \og incertaine \fg{} entre $-1{,}1$ et $-0{,}8$. Sons non verbaux, écriture non latine et dialogues à plusieurs voix rejetés. \\
+Clarification & Une transcription incertaine fait répéter l'interlocuteur (\og Pardon, je n'ai pas bien compris \fg), une fois de suite au plus. \\
+Barge-in\newline{\scriptsize\code{barge\_in.py}} & Pendant la réponse, le micro reste ouvert dans un fil à part. Le robot s'interrompt sur un mot (\og Sibo \fg, \og stop \fg, \og wait \fg\dots) ou sur trois mots absents de sa propre réponse ; ses propres mots sont reconnus comme de l'écho. \\
+Vocabulaire \og Sibo \fg & Une phrase de contexte par langue est donnée à Whisper pour qu'il écrive \og Sibo \fg{} et non \og Si beau \fg. \\
+Latence & Premier morceau de réponse lu dès la première virgule, prompt système stable pour le cache d'Ollama, préchauffage de Whisper, du LLM et des voix. \\
+\bottomrule
+\end{tabularx}
+\caption{Fonctions ajoutées depuis le point d'avancement}
+\end{table}
+
+% =====================================================================
+\section{Résultats des mesures}
+
+\subsection{Transcription}
+
+Mesures sur la Jetson Orin, détection de langue comprise, sur les 48 phrases françaises et anglaises du protocole d'évaluation (voix de synthèse diffusées au robot).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Lp{3.3cm}rr@{}}
+\toprule
+\entete \textbf{Moteur} & \textbf{Modèle} & \textbf{WER} & \textbf{Temps (p50)} \\
+\midrule
+faster-whisper, CPU (8 cœurs) & small & -- & 3,4 à 4,6~s \\
+whisper-server, GPU, fenêtre de 30~s & large-v3-turbo q5\_0 & 3,6~\% & 2,3~s \\
+whisper-server, GPU, fenêtre réduite, marge 2~s & large-v3-turbo q5\_0 & 60~\% & 0,6~s \\
+\textbf{whisper-server, GPU, fenêtre réduite, marge 3~s (retenu)} & large-v3-turbo q5\_0 & \textbf{2,6~\%} & \textbf{0,8~s} \\
+\bottomrule
+\end{tabularx}
+\caption{Moteurs de transcription comparés sur la Jetson}
+\end{table}
+
+Une fenêtre trop serrée fait répéter les phrases par Whisper (WER de 60~\%). Avec 3~s de marge, la transcription est trois fois plus rapide qu'avec la fenêtre complète, sans perte de qualité.
+De même, garder 300~ms de silence après chaque phrase fait passer le WER de 3,0~\% à 0,3~\% sur 54 enregistrements bruités.
+
+\subsection{Reconnaissance du nom \og Sibo \fg}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+\entete \textbf{Vocabulaire donné à Whisper} & \textbf{WER} & \textbf{Commandes} & \textbf{\og Sibo \fg{} (voix du robot)} \\
+\midrule
+Aucun & 8,5~\% & 5 / 16 & 3 / 10 \\
+Le mot \og Sibo \fg{} seul & \multicolumn{3}{l}{le nom disparaît de la transcription} \\
+Une phrase française pour toutes les langues & \multicolumn{3}{l}{l'anglais est traduit (WER anglais 26,9~\%)} \\
+\textbf{Une phrase par langue (retenu)} & \textbf{1,6~\%} & \textbf{16 / 16} & \textbf{9 / 10} \\
+\bottomrule
+\end{tabularx}
+\caption{Effet du vocabulaire sur 48 phrases et 16 commandes \og Sibo, \dots\ \fg}
+\end{table}
+
+Avec le réglage retenu, aucune phrase \og hors cible \fg{} (conversation entre personnes, sans \og Sibo \fg) n'a réveillé le robot, et aucune vraie phrase n'a été rejetée par le filtre (FRR de 0 / 48).
+
+\subsection{Filtre sur des conditions réelles}
+
+Le filtre a été rejoué sur les 72 énoncés réellement captés par le robot le 27/11 : il rejette 12 bruits et conversations ambiantes de plus qu'auparavant, et en marque 14 comme incertains, qui déclenchent une demande de répétition au lieu d'une réponse au hasard.
+
+\subsection{LLM local et budget de latence}
+
+\begin{itemize}
+  \item Le premier échange payait la lecture du prompt système par le LLM local (1,6~s) : le LLM est désormais préchauffé au démarrage.
+  \item Quand l'historique était plein, le premier jeton passait à 2~s. L'historique est maintenant coupé par blocs pour qu'Ollama réutilise son calcul : premier jeton entre 0,15 et 0,4~s.
+  \item Whisper ne relance plus de décodages à température croissante sur un texte douteux (jusqu'à 29~s mesurées sur un seul énoncé).
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{0.82\linewidth}{@{}Lr@{}}
+\toprule
+\entete \textbf{Étape (mode local)} & \textbf{Durée} \\
+\midrule
+Silence de fin de phrase (VAD) & 0,6~s \\
+Transcription, Whisper sur GPU & 0,8~s \\
+LLM local, premier jeton & 0,15 à 0,4~s \\
+Premier morceau de réponse et synthèse Piper & 0,2 à 0,7~s \\
+\midrule
+\textbf{Total estimé, fin de parole $\rightarrow$ premier son} & \textbf{1,8 à 2,5~s} \\
+\bottomrule
+\end{tabularx}
+\caption{Budget de latence reconstitué à partir des mesures par brique}
+\end{table}
+
+\begin{remarque}
+\small Ce total est une estimation à partir de mesures par brique : la latence de bout en bout se lit dans le journal des échanges
+(\code{tools/evaluation.py --depuis}) et doit être relevée sur une séance de conversation dédiée. La cible ENF-01 est de 4~s en local et 2,5~s en cloud (p90).
+\end{remarque}
+
+% =====================================================================
+\section{Exigences fonctionnelles}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lLlp{4.1cm}@{}}
+\toprule
+\entete \textbf{ID} & \textbf{Exigence} & \textbf{Code} & \textbf{Sur le robot} \\
+\midrule
+\ef{EF-01} & Détecter début et fin de parole, ignorer les bruits & \ok{Fait} & \ok{Mesuré (FRR 0/48)} \\
+\ef{EF-02} & Transcrire la parole en local & \ok{Fait} & \ok{Sur GPU, WER 1,6 \%} \\
+\ef{EF-03} & Filtrer les transcriptions parasites & \ok{Fait} & \ok{Rejoué sur 72 énoncés} \\
+\ef{EF-04} & Personnalité définie par un prompt système & \ok{Fait} & \ok{En service (Sibo)} \\
+\ef{EF-05} & Garder l'historique de conversation & \ok{Fait} & \ok{10 échanges} \\
+\ef{EF-06} & 1 à 3 phrases, sans liste, emoji ni symbole & \ok{Fait} & \ok{Coupure dure à 3} \\
+\ef{EF-07} & Bascule automatique vers le LLM local & \ok{Fait} & \wip{LLM local en service} \\
+\ef{EF-08} & Voix de synthèse sur le haut-parleur du G1 & \ok{Fait} & \ok{Vérifié, 2 voix} \\
+\ef{EF-09} & Audio en PCM 16~kHz, mono, 16 bits & \ok{Fait} & \ok{Vérifié} \\
+\ef{EF-10} & Ne pas répondre à sa propre voix & \ok{Fait} & \wip{Écho filtré} \\
+\ef{EF-11} & LED : vert, bleu, blanc, rouge selon l'état & \ok{Fait} & \ok{Commandes vérifiées} \\
+\ef{EF-12} & Journal de chaque échange avec latences & \ok{Fait} & \ok{Journaux exploités} \\
+\bottomrule
+\end{tabularx}
+\caption{État des douze exigences fonctionnelles}
+\end{table}
+
+Pour l'EF-10, le cahier des charges prévoyait de suspendre l'écoute pendant que le robot parle. Le barge-in la garde ouverte :
+les mots que le robot prononce lui-même sont reconnus comme de l'écho et n'entraînent ni interruption ni réponse.
+
+% =====================================================================
+\section{Critères de validation}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Lp{2.9cm}@{}}
+\toprule
+\entete \textbf{Critère (cahier des charges)} & \textbf{Élément de preuve} & \textbf{État} \\
+\midrule
+10 échanges enchaînés sans intervention & Conversation scénarisée dans le vrai pipeline (Whisper GPU, LLM local) : changements de langue, bruit de clavier ignoré, clarification. Vidéo de démonstration. & \wip{Démontré} \\
+Latence conforme à ENF-01 & Mesures par brique : 1,8 à 2,5~s estimées en local, pour une cible de 4~s. & \wip{Estimé} \\
+Fonctionnement Wi-Fi coupé (ENF-03) & Le robot converse en mode local (\code{--no-cloud}) : Whisper, LLM et voix sur la Jetson. & \wip{Mode local vérifié} \\
+Quatre couleurs de LED selon l'état & Commandes vérifiées (code 0), couleurs pilotées par l'état du pipeline. & \ok{Validé} \\
+Aucune auto-réponse sur 30~min & Filtre d'écho du barge-in testé en simulation ; essai continu de 30~min non réalisé. & \na{Non mesuré} \\
+\bottomrule
+\end{tabularx}
+\caption{Critères de validation du cahier des charges}
+\end{table}
+
+% =====================================================================
+\section{Écarts par rapport au cahier des charges}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}LLp{2.3cm}@{}}
+\toprule
+\entete \textbf{Changement} & \textbf{Pourquoi} & \textbf{Statut} \\
+\midrule
+Conversation en français \textbf{et en anglais}, une voix par langue & Souhait de l'équipe ; l'anglais était hors périmètre. & \ok{Réalisé} \\
+Robot renommé \textbf{Sibo}, voix masculines (\code{fr\_FR-tom}, \code{en\_US-ryan}) & Choix de l'équipe, après \og Ultron \fg{} et \og Sarah \fg. Le projet garde le nom J-ONE. & \ok{Appliqué} \\
+\textbf{Groq} comme LLM cloud pendant les essais & Fournisseur cloud interchangeable par configuration (\code{llm.cloud.provider}). Le choix définitif se fera par benchmark. & \wip{Provisoire} \\
+Whisper via \textbf{whisper.cpp} au lieu de faster-whisper sur le robot & faster-whisper n'a pas de CUDA sous JetPack 5. faster-whisper reste utilisé sur PC. & \ok{Résolu} \\
+Écoute continue avec \textbf{barge-in} au lieu d'une écoute suspendue & Interaction plus naturelle ; l'écho du robot est filtré. & \wip{À valider} \\
+Écoute continue, sans mot d'éveil & \og Sibo \fg{} sert à interrompre ; le mot d'éveil reste activable. & \ok{Décidé} \\
+\bottomrule
+\end{tabularx}
+\caption{Écarts au cahier des charges}
+\end{table}
+
+% =====================================================================
+\partie{B}{Volet recherche}
+\section{Reconnaissance vocale : notre propre Transformer}
+
+Travail mené dans \code{recherche/stt\_transformer/} (branche \code{stt-transformer-junior}), séparé du pipeline du robot.
+Le détail de chaque étape est dans le journal du projet, la théorie et le code commenté dans les notions théoriques (27 notions).
+
+\subsection{En bref}
+
+\begin{synthese}
+\textbf{Objectif :} concevoir et entraîner notre propre modèle Transformer de reconnaissance vocale en français,
+sans modèle pré-entraîné, pour maîtriser toute la chaîne : données, modèle, entraînement, évaluation.
+\begin{itemize}
+  \item Le modèle S (3,6~M de paramètres, 12 blocs écrits à la main, loss CTC) n'a pas changé depuis le point d'avancement.
+  \item \textbf{Seules les données ont changé :} Common Voice FR 27.0, 894~h et 10\,295 locuteurs, contre 19~h et 275 locuteurs.
+  \item Sur le même examen, le WER passe de 70,8~\% à 38,3~\% : le diagnostic de manque de données est confirmé.
+  \item Le modèle tourne 70 fois plus vite que le temps réel sur un processeur de portable : la vitesse n'est pas un frein, la précision l'est.
+\end{itemize}
+\end{synthese}
+
+\subsection{Résultats}
+
+\vspace{2pt}
+\kpirow{\kpi{WER (mots)}{43,3 \%}{test officiel, 15\,936 clips}}
+       {\kpi{CER (caractères)}{14,4 \%}{test officiel}}
+       {\kpi{Vitesse sur CPU}{RTF 0,014}{75 ms par phrase de 6 s}}
+       {\kpi{Entraînement}{894 h}{de parole, 20 époques}}
+\vspace{6pt}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Lrrl@{}}
+\toprule
+\entete \textbf{Modèle} & \textbf{WER} & \textbf{CER} & \textbf{Jeu d'évaluation} \\
+\midrule
+Référence, 19~h, 200 époques & 72,5~\% & 28,0~\% & ancien dev (484 clips) \\
++ SpecAugment, 80 époques & 70,8~\% & 26,1~\% & ancien dev \\
+Grand dataset, 894~h, 20 époques & \textbf{38,3~\%} & 11,5~\% & ancien dev (même examen) \\
+Grand dataset & 37,4~\% & 11,0~\% & dev officiel (16\,207 clips) \\
+\textbf{Grand dataset, chiffre à retenir} & \textbf{43,3~\%} & \textbf{14,4~\%} & test officiel, mesuré une seule fois \\
+\bottomrule
+\end{tabularx}
+\caption{Évolution du modèle de reconnaissance vocale}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/courbes_grand_dataset.png}
+\caption{Entraînement sur le grand dataset : loss, WER et CER, norme du gradient}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Pas d'overfitting :} la loss dev reste sous la loss train jusqu'à la fin.
+  \item \textbf{CER de 11 à 14~\%, WER de 37 à 43~\% :} le modèle entend bien les sons, mais une seule lettre fausse rend le mot faux.
+        En français, les erreurs restantes sont surtout orthographiques (accords, lettres muettes, homophones) : un modèle de langue au décodage les vise directement.
+  \item \textbf{Phrases courtes :} les clips de moins de 3~s ont le WER le plus élevé (56,5~\%). C'est un point important pour le robot, dont les commandes sont souvent courtes.
+\end{itemize}
+
+\subsection{Comparaison avec Whisper et place dans le robot}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+\entete \textbf{Modèle} & \textbf{Paramètres} & \textbf{RTF sur CPU} & \textbf{WER} \\
+\midrule
+Notre Transformer S & 3,6~M & 0,014 & 43,3~\% (test Common Voice) \\
+Whisper large-v3-turbo (int8) & 809~M & environ 11,7 & 1,6~\% (corpus du robot, sur GPU) \\
+\bottomrule
+\end{tabularx}
+\caption{Notre modèle face à Whisper (les WER ne portent pas sur le même corpus)}
+\end{table}
+
+Sans GPU, Whisper turbo est douze fois plus lent que le temps réel ; notre modèle est environ 800 fois plus rapide sur le même processeur.
+La comparaison sur le même test officiel est prête (notebook \code{stt\_10}) mais n'a pas pu être lancée, le quota GPU de Kaggle étant épuisé.
+
+\begin{remarque}
+\small Le robot continue d'utiliser Whisper : notre modèle est encore loin de l'objectif fixé pour le robot (WER inférieur à 20~\%).
+Sa légèreté en fait en revanche un candidat sérieux pour un robot sans GPU, si sa précision progresse.
+\end{remarque}
+
+% =====================================================================
+\partie{C}{Bilan}
+\section{Vidéo de démonstration}
+
+La vidéo jointe à ce rapport montre Sibo en conversation sur le G1. Elle illustre :
+\begin{itemize}
+  \item le cycle complet : écoute (LED verte), réflexion (bleue), réponse vocale (blanche) ;
+  \item des réponses courtes, dans la personnalité définie par le prompt système, en français et en anglais ;
+  \item le maintien du contexte sur plusieurs échanges enchaînés ;
+  \item les fonctions de dialogue ajoutées : changement de langue à la voix, demande de répétition, interruption du robot.
+\end{itemize}
+
+Les règles d'exploitation du manuel G1 ont été respectées pendant les essais : robot en mode développeur, distance de 2~m, arrêt d'urgence (L2+B pendant plus de 5~s) accessible.
+
+% =====================================================================
+\section{Historique}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}L@{}}
+\toprule
+\entete \textbf{Date} & \textbf{Événement} \\
+\midrule
+24/10/2026 & Cahier des charges validé. \\
+25/10/2026 & Initialisation du dépôt et des prérequis. \\
+26/10/2026 & Pipeline vocal complet, documentation technique et plan de tests, fusionnés dans \code{main}. \\
+27/10/2026 & Groq ajouté comme LLM cloud de test, essais sur PC. \\
+28/10/2026 & Accès à la Jetson, phase 1 réussie sur le robot. Conversation bilingue. \\
+02/11/2026 & Point d'avancement. Recherche STT : premier modèle entraîné (WER 72,5~\%), SpecAugment. \\
+12/11/2026 & Recherche STT : entraînement sur 894~h, WER 37,4~\% (dev) et 43,3~\% (test officiel). \\
+27/11/2026 & Whisper sur le GPU de la Jetson. Audit vocal (confiance, langue de la conversation, clarification), barge-in, protocoles d'évaluation et de distance. Robot renommé Sibo. Recherche : comparaison sur l'ancien dev (38,3~\%) et RTF sur CPU. \\
+28/11/2026 & Panne du micro du G1 après un redémarrage, résolue. Ajout de deux micros de secours (PC en UDP, USB). \\
+02/12/2026 & Rapport final et vidéo de démonstration. \\
+\bottomrule
+\end{tabularx}
+\caption{Chronologie du projet}
+\end{table}
+
+% =====================================================================
+\section{Limites et perspectives}
+
+\subsection{Limites connues}
+\begin{itemize}
+  \item \wip{Mesure} Les mesures de transcription ont été faites avec des voix de synthèse diffusées au robot. Le protocole prévoit au moins trois locuteurs réels et des mesures de distance (0,5 à 5~m), outillées mais pas encore menées.
+  \item \wip{Mesure} La latence de bout en bout, la bascule Wi-Fi coupé et l'essai de 30~min restent à chiffrer sur une séance dédiée.
+  \item \wip{LLM} Le LLM cloud définitif n'est pas arrêté : Groq a servi aux essais, sans comparaison systématique avec d'autres modèles.
+  \item \na{Recherche} Notre Transformer reste à 43,3~\% de WER, loin des 20~\% visés pour un usage sur le robot.
+\end{itemize}
+
+\subsection{Retours d'expérience}
+\begin{itemize}
+  \item \textbf{Mesurer avant d'optimiser.} Chaque réglage du pipeline (fenêtre de Whisper, silence de fin, vocabulaire, découpage de l'historique) a été décidé sur une mesure, et plusieurs intuitions se sont révélées fausses (le mot \og Sibo \fg{} seul fait disparaître le nom).
+  \item \textbf{L'embarqué impose ses contraintes.} JetPack 5 a obligé à compiler whisper.cpp et à contourner un \code{apt} cassé : la portabilité des dépendances est un risque à évaluer dès le départ.
+  \item \textbf{Les données d'abord.} En recherche, le même modèle a divisé son erreur par deux avec 47 fois plus de données.
+\end{itemize}
+
+\subsection{Perspective principale : un benchmark des LLM}
+
+Le LLM est la seule brique du pipeline qui n'a pas été choisie sur mesure. Le routeur rend les modèles interchangeables par simple configuration,
+et \code{tools/bench\_llm.py} mesure déjà la latence du premier jeton et la bascule : un benchmark comparatif est la suite naturelle du projet.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}L@{}}
+\toprule
+\entete \textbf{Critère} & \textbf{Mesure envisagée} \\
+\midrule
+Latence & Premier jeton et première phrase complète (p50, p90), en cloud par Wi-Fi et en local sur la Jetson \\
+Respect des consignes & Part des réponses en 1 à 3 phrases, sans liste, symbole ni emoji, dans la langue de l'interlocuteur (vérifiable automatiquement) \\
+Qualité des réponses & Grille notée par plusieurs évaluateurs sur un jeu fixe de questions en français et en anglais \\
+Robustesse & Réaction aux transcriptions bruitées ou incomplètes : demande de répétition plutôt que réponse inventée \\
+Contraintes d'exploitation & Mémoire GPU et débit sur la Jetson pour les modèles locaux ; coût et disponibilité pour les modèles cloud \\
+\bottomrule
+\end{tabularx}
+\caption{Critères du benchmark de LLM envisagé}
+\end{table}
+
+Les candidats seraient plusieurs modèles cloud accessibles par API et plusieurs petits modèles ouverts exécutables sur la Jetson (familles Qwen, Llama, Gemma, Phi).
+Le résultat fixerait le LLM principal et le LLM de secours sur des données, comme les autres briques.
+
+\subsection{Autres perspectives}
+\begin{enumerate}
+  \item Valider le barge-in et l'essai de 30~min sans auto-réponse en conditions réelles.
+  \item Mener la campagne du protocole d'évaluation : trois locuteurs, distance d'écoute, Wi-Fi coupé, latence de bout en bout.
+  \item Mesurer le taux de bascule vers le LLM local avec le modèle retenu par le benchmark.
+  \item Recherche : comparaison avec Whisper sur le test officiel, modèle de langue au décodage, modèle plus grand, puis l'anglais.
+  \item Relier la conversation aux capacités du robot (gestes, déplacements), hors du périmètre actuel.
+\end{enumerate}
+
+% =====================================================================
+\section{Conclusion}
+
+Le projet atteint son objectif principal : le Unitree G1 de l'école converse à voix haute, en temps réel, en français et en anglais,
+avec un traitement de la parole entièrement embarqué. Le verrou technique identifié au point d'avancement, la transcription sur le GPU de la Jetson,
+est levé, et la transcription atteint un WER de 1,6~\% sur le corpus d'évaluation, avec 16 commandes reconnues sur 16.
+Le pipeline est documenté, configurable et couvert par 104 tests automatiques.
+Le volet recherche, mené en parallèle, a permis de construire et d'entraîner de zéro un modèle de reconnaissance vocale complet, et d'en mesurer honnêtement les forces et les limites.
+Il reste à chiffrer les derniers critères de validation sur une campagne dédiée, et à choisir le LLM par un benchmark, dernière brique à fixer sur mesure.
+
+\end{document}
