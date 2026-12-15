@@ -1,0 +1,28 @@
+# Service systemd : Sibo démarre tout seul à l'allumage du robot, sans SSH.
+# Installation : sudo bash deploy/installer_sibo.sh (voir ce fichier).
+[Unit]
+Description=Sibo, robot conversationnel vocal (projet J-ONE)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=unitree
+WorkingDirectory=/home/unitree/projet-J-ONE
+# Ce que ~/.bashrc prépare pendant une session SSH : CUDA (whisper.cpp sur le GPU)
+# et CycloneDDS (SDK Unitree : haut-parleur, LED).
+Environment=PATH=/usr/local/cuda-11.4/bin:/home/unitree/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LD_LIBRARY_PATH=/usr/local/cuda-11.4/lib64:/home/unitree/cyclonedds/install/lib:/usr/local/lib
+Environment=CYCLONEDDS_HOME=/home/unitree/cyclonedds/install
+Environment=PYTHONUNBUFFERED=1
+# Le LLM local (conteneur Docker « ollama ») met quelques secondes à démarrer.
+ExecStartPre=/bin/sh -c 'for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:11434/api/version && exit 0; sleep 2; done; exit 0'
+ExecStart=/home/unitree/projet-J-ONE/.venv/bin/python -m jone
+Restart=on-failure
+RestartSec=10
+# Arrêt propre : le pipeline arrête aussi whisper-server.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

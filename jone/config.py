@@ -77,6 +77,7 @@ DEFAULTS: dict[str, Any] = {
         "clarification": True,  # transcription incertaine : le robot fait répéter
         "max_clarifications": 1,  # de suite ; ensuite le LLM répond
         "language_session_s": 120.0,  # langue de la conversation oubliée après ce délai
+        "greeting": "Bonjour, je suis Sibo. Je suis prêt à discuter avec vous.",  # "" : aucune annonce
     },
     "barge_in": {
         "enabled": True,  # l'utilisateur peut couper la parole au robot

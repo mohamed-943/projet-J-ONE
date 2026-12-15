@@ -61,7 +61,7 @@ class VoicePipeline:
                  mic=None, segmenter=None, stt=None, text_filter=None, wake=None,
                  speech_end_delay_s: float = 0.0, first_clause_chars: int = 0,
                  clarification: bool = True, max_clarifications: int = 1,
-                 language_session_s: float = 120.0, barge_in=None,
+                 language_session_s: float = 120.0, barge_in=None, greeting: str = "",
                  clock: Callable[[], float] = time.perf_counter):
         self.router = router
         self.conversation = conversation
@@ -96,6 +96,9 @@ class VoicePipeline:
         # interruption, le début de la phrase entendue est rendu au découpage, et
         # la réponse coupée sert à écarter l'écho qui suivrait.
         self.barge_in = barge_in
+        # Phrase dite au démarrage : sans écran ni SSH (service sibo), on sait que
+        # Sibo est prêt à écouter.
+        self.greeting = greeting
         self._pending_audio = None
         self._interrupted_reply: tuple[str, float] | None = None
         self.clock = clock
@@ -136,6 +139,12 @@ class VoicePipeline:
     # ------------------------------------------------------------------ boucle
     def run(self) -> None:
         self.mic.start()
+        if self.greeting:
+            self.mic.pause()
+            self.speaker.begin_response()
+            self.speaker.enqueue(self.tts.synthesize(self.greeting, language="fr"))
+            self.speaker.wait_until_done()
+            time.sleep(self.tail_margin_s)
         self._listen()
         log.info("J-ONE à l'écoute")
         try:

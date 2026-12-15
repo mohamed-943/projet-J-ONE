@@ -88,6 +88,20 @@ python -m jone --config config.pc.yaml --text    # PC, au clavier : teste LLM, m
 
 Options : `--input`, `--output`, `--led` surchargent la configuration (`--output none --led console` pour tester sans matériel). En mode texte, `/reset` efface la mémoire de conversation. `Ctrl+C` arrête proprement (LED éteinte).
 
+### Démarrage automatique, sans SSH
+
+Le service `sibo` lance Sibo à chaque allumage du robot. Il attend le réseau et le LLM local, se relance en cas d'erreur, et Sibo annonce « Bonjour, je suis Sibo… » quand il est prêt à écouter (`dialogue.greeting`). À installer une fois :
+
+```bash
+sudo bash deploy/installer_sibo.sh             # installer et démarrer
+sudo systemctl stop sibo                       # arrêter (avant de lancer python -m jone à la main)
+sudo systemctl start sibo                      # relancer
+journalctl -u sibo -f                          # suivre ce qu'il entend et répond
+sudo bash deploy/installer_sibo.sh --retirer   # ne plus démarrer Sibo à l'allumage
+```
+
+Le service prend en compte `config.yaml`, `config.local.yaml` et `.env`. Après une modification, `sudo systemctl restart sibo`.
+
 ## Configuration
 
 Tous les réglages sont dans [config.yaml](config.yaml), commentés et rattachés à leur exigence. Les plus utiles à ajuster après les premières mesures :

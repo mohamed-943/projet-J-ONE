@@ -85,6 +85,7 @@ def build_pipeline(cfg: dict, text_mode: bool = False):
         clarification=cfg["dialogue"]["clarification"],
         max_clarifications=cfg["dialogue"]["max_clarifications"],
         language_session_s=cfg["dialogue"]["language_session_s"],
+        greeting="" if text_mode else cfg["dialogue"]["greeting"],
         **kwargs,
     )
     pipeline.warmup()

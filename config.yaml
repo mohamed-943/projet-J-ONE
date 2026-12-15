@@ -75,6 +75,8 @@ dialogue:
   clarification: true           # transcription incertaine : le robot fait répéter, sans LLM
   max_clarifications: 1         # de suite ; ensuite le LLM répond (prévenu de l'incertitude)
   language_session_s: 120       # langue de la conversation gardée, oubliée après 2 min sans échange
+  # Annonce au démarrage (utile quand Sibo démarre tout seul, sans écran) ; "" : aucune
+  greeting: "Bonjour, je suis Sibo. Je suis prêt à discuter avec vous."
 
 barge_in:                       # interrompre le robot pendant qu'il parle (jone/barge_in.py)
   enabled: true
