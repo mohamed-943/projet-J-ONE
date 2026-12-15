@@ -129,6 +129,9 @@ DEFAULTS: dict[str, Any] = {
         "default_language": "fr",
         "voices": {"en": "voices/en_US-ryan-medium.onnx"},
         "length_scale": 1.0,
+        "noise_scale": None,  # variation de l'intonation (None : valeur de la voix)
+        "noise_w": None,  # variation du rythme (None : valeur de la voix)
+        "target_dbfs": -16.0,  # niveau moyen de chaque phrase, identique pour toutes les voix
         "use_cuda": False,
     },
     "audio_output": {

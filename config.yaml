@@ -123,6 +123,9 @@ tts:                            # EF-08
   voices:                       # une voix par langue supplémentaire
     en: voices/en_US-ryan-medium.onnx
   length_scale: 1.0             # > 1 : voix plus lente
+  noise_scale: null             # variation de l'intonation (null : valeur de la voix)
+  noise_w: null                 # variation du rythme (null : valeur de la voix)
+  target_dbfs: -16              # niveau moyen identique pour toutes les voix (null : d'origine)
   use_cuda: false
 
 audio_output:                   # EF-09, EF-10

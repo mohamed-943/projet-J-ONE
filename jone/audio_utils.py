@@ -52,3 +52,22 @@ def pcm_bytes_to_int16(pcm: bytes) -> np.ndarray:
 
 def pcm_duration_s(pcm: bytes, sample_rate: int = TARGET_RATE) -> float:
     return len(pcm) / 2 / sample_rate
+
+
+def normalize_loudness(samples: np.ndarray, target_dbfs: float, max_gain_db: float = 15.0,
+                       ceiling: float = 0.95) -> np.ndarray:
+    """Ramène le niveau moyen (RMS) d'une phrase à `target_dbfs`, sans saturer : les
+    crêtes au-dessus de 80 % de la pleine échelle sont arrondies par un limiteur doux.
+
+    Les voix Piper n'ont pas le même niveau : fr_FR-tom est 7 dB plus faible que
+    en_US-ryan (−21,3 contre −15,7 dBFS mesurés sur la même phrase)."""
+    x = samples.astype(np.float32) / 32768.0
+    rms = float(np.sqrt(np.mean(x ** 2))) if len(x) else 0.0
+    if rms < 1e-6:
+        return samples
+    gain_db = min(max_gain_db, target_dbfs - 20 * np.log10(rms))
+    y = x * 10 ** (gain_db / 20)
+    knee = 0.8
+    over = np.abs(y) > knee
+    y[over] = np.sign(y[over]) * (knee + (1 - knee) * np.tanh((np.abs(y[over]) - knee) / (1 - knee)))
+    return np.clip(y * ceiling * 32767, -32768, 32767).astype(np.int16)

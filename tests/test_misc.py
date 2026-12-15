@@ -284,3 +284,16 @@ def test_prompt_per_language():
     assert prompt_for(p, "auto") == prompt_for(p, None) == "Sibo, Sibo, Sibo."
     assert prompt_for(p, "es") == "Sibo, Sibo, Sibo."
     assert prompt_for("", "fr") is None and prompt_for("Sibo", "en") == "Sibo"
+
+
+def test_normalize_loudness_raises_quiet_voice_without_clipping():
+    from jone.audio_utils import normalize_loudness
+
+    t = np.arange(16000) / 16000
+    quiet = (0.05 * 32767 * np.sin(2 * np.pi * 220 * t)).astype(np.int16)  # environ -29 dBFS
+    out = normalize_loudness(quiet, -16.0).astype(float) / 32768
+    rms_db = 20 * np.log10(np.sqrt(np.mean(out ** 2)))
+    assert -17.5 < rms_db < -14.5 and np.abs(out).max() <= 0.96
+    loud = np.full(1000, 30000, dtype=np.int16)  # déjà fort : limité, pas saturé
+    assert np.abs(normalize_loudness(loud, -6.0)).max() <= 0.96 * 32768
+    assert normalize_loudness(np.zeros(100, dtype=np.int16), -16.0).max() == 0
