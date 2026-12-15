@@ -8,7 +8,13 @@ coupe la parole que si la transcription ne ressemble pas à ce que le robot dit 
 - un mot d'interruption (« Sibo », « stop », « arrête », « attends », « wait »…)
   absent de la réponse en cours ;
 - ou au moins `min_new_words` mots absents de la réponse, avec une confiance
-  suffisante.
+  suffisante, sur `confirm_windows` fenêtres de suite.
+
+Chaque fenêtre passe d'abord par le filtre des transcriptions (répétitions, sons
+non verbaux, confiance). Mesuré sur le robot : le G1 retire déjà en grande partie sa
+propre voix du micro, mais Whisper transforme le résidu en phrases inventées
+(« Avec les sous-culturistes », boucles « je ne sais pas si… »), isolées : jamais
+deux fenêtres de suite, alors qu'une vraie interruption en couvre plusieurs.
 
 Les mots que le robot prononce lui-même sont de l'écho et sont ignorés. Cette
 méthode marche avec ou sans annulation d'écho par le robot ; avec annulation, les
@@ -76,12 +82,15 @@ class BargeInMonitor:
 
     def __init__(self, mic, vad, stt, keywords=DEFAULT_KEYWORDS, window_s: float = 1.4,
                  hop_s: float = 0.5, min_speech_ratio: float = 0.3, min_new_words: int = 3,
-                 min_logprob: float = -0.8, sample_rate: int = 16000, frame_samples: int = 512):
+                 min_logprob: float = -0.8, sample_rate: int = 16000, frame_samples: int = 512,
+                 text_filter=None, confirm_windows: int = 2):
         self.mic, self.vad, self.stt = mic, vad, stt
         self.keywords = keywords
         self.min_speech_ratio = min_speech_ratio
         self.min_new_words = min_new_words
         self.min_logprob = min_logprob
+        self.text_filter = text_filter
+        self.confirm_windows = confirm_windows
         self.sample_rate, self.frame_samples = sample_rate, frame_samples
         self.window_frames = max(1, round(window_s * sample_rate / frame_samples))
         self.hop_frames = max(1, round(hop_s * sample_rate / frame_samples))
@@ -95,12 +104,13 @@ class BargeInMonitor:
         self._speech: deque[bool] = deque(maxlen=self.window_frames)
 
     @classmethod
-    def from_config(cls, cfg: dict, mic, vad, stt) -> "BargeInMonitor":
+    def from_config(cls, cfg: dict, mic, vad, stt, text_filter=None) -> "BargeInMonitor":
         b, a = cfg["barge_in"], cfg["audio_input"]
         return cls(mic, vad, stt, keywords=tuple(b["keywords"]), window_s=b["window_s"],
                    hop_s=b["hop_s"], min_speech_ratio=b["min_speech_ratio"],
                    min_new_words=b["min_new_words"], min_logprob=b["min_logprob"],
-                   sample_rate=a["sample_rate"], frame_samples=a["frame_samples"])
+                   sample_rate=a["sample_rate"], frame_samples=a["frame_samples"],
+                   text_filter=text_filter, confirm_windows=b["confirm_windows"])
 
     def start(self, robot_text: Callable[[], str], language: str | None) -> None:
         self.triggered.clear()
@@ -128,6 +138,7 @@ class BargeInMonitor:
 
     def _run(self, robot_text: Callable[[], str], language: str | None) -> None:
         since_check = 0
+        streak = 0  # fenêtres de suite avec des mots nouveaux
         while not self._stop.is_set() and not self.triggered.is_set():
             frame = self.mic.read(timeout=0.1)
             if frame is None:
@@ -139,6 +150,7 @@ class BargeInMonitor:
                 continue
             since_check = 0
             if sum(self._speech) < self.min_speech_ratio * len(self._speech):
+                streak = 0
                 continue
             self.checks += 1
             try:
@@ -146,8 +158,17 @@ class BargeInMonitor:
             except Exception:
                 log.exception("Transcription pendant la réponse impossible")
                 continue
+            if self.text_filter is not None and not self.text_filter.check(tr).accepted:
+                streak = 0  # hallucination, répétition ou bruit
+                continue
             reason = is_interruption(tr.text, tr.avg_logprob, robot_text(), self.keywords,
                                      self.min_new_words, self.min_logprob)
+            if reason and not reason.startswith("mot"):
+                streak += 1
+                if streak < self.confirm_windows:
+                    continue
+            elif not reason:
+                streak = 0
             if reason:
                 self.reason, self.heard = reason, tr.text
                 log.info("Interruption (%s) : %r", reason, tr.text)

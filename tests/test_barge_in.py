@@ -93,3 +93,39 @@ def test_pipeline_stops_speaking_when_interrupted():
     assert elapsed < 3.0  # 3 phrases de 2 s : coupé bien avant les 6 s
     assert rec["statut"] == "interrompu" and rec["interruption"]["motif"] == "mot « stop »"
     assert p._pending_audio is not None and mic.paused
+
+
+def test_new_words_need_two_windows_and_pass_the_filter():
+    from jone.text_filter import TranscriptFilter
+
+    class SequenceSTT:
+        def __init__(self, texts):
+            self.texts, self.calls = list(texts), 0
+
+        def transcribe(self, audio, prefer=None):
+            self.calls += 1
+            text = self.texts.pop(0) if self.texts else ""
+            return Transcription(text, avg_logprob=-0.3, language="fr")
+
+    # résidu d'écho mesuré sur le robot : phrases inventées isolées, puis une boucle
+    stt = SequenceSTT(["Avec les sous-culturistes.", "", "je ne sais pas si " * 8, "", "Ok."])
+    m = BargeInMonitor(StreamMic(), lambda f: 1.0, stt, window_s=0.1, hop_s=0.05,
+                       text_filter=TranscriptFilter(), confirm_windows=2)
+    m.start(lambda: "Compris, quelles informations précises souhaites-tu partager ?", "fr")
+    assert not m.triggered.wait(0.5)
+    m.stop()
+    # une vraie interruption sur deux fenêtres de suite
+    stt2 = SequenceSTT(["quelle heure est-il maintenant", "quelle heure est-il maintenant s'il te plaît"])
+    m2 = BargeInMonitor(StreamMic(), lambda f: 1.0, stt2, window_s=0.1, hop_s=0.05,
+                        text_filter=TranscriptFilter(), confirm_windows=2)
+    m2.start(lambda: "Compris.", "fr")
+    assert m2.triggered.wait(2.0) and stt2.calls >= 2
+    m2.stop()
+
+
+def test_lone_robot_name_is_suspicious():
+    from jone.text_filter import TranscriptFilter
+
+    f = TranscriptFilter()
+    assert not f.check(Transcription("Sibo.", avg_logprob=-0.7)).accepted
+    assert f.check(Transcription("Sibo !", avg_logprob=-0.2)).accepted

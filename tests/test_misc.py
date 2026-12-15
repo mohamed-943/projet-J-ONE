@@ -180,7 +180,7 @@ def _server_stt(responses):
     stt.switch_share, stt.min_switch_s, stt.prompt = 0.85, 1.5, ""
     calls = []
 
-    def fake_request(wav, language, with_probs, audio_s=30.0):
+    def fake_request(wav, language, with_probs, audio_s=30.0, prompt_language=None):
         calls.append(language)
         return responses.pop(0)
 
@@ -297,3 +297,11 @@ def test_normalize_loudness_raises_quiet_voice_without_clipping():
     loud = np.full(1000, 30000, dtype=np.int16)  # déjà fort : limité, pas saturé
     assert np.abs(normalize_loudness(loud, -6.0)).max() <= 0.96 * 32768
     assert normalize_loudness(np.zeros(100, dtype=np.int16), -16.0).max() == 0
+
+
+def test_collapse_word_loop_without_punctuation():
+    from jone.stt_server import collapse_repeats
+
+    assert collapse_repeats("Sibo parle plus fort Sibo parle plus fort Sibo parle plus fort Sibo pa") == "Sibo parle plus fort"
+    assert collapse_repeats("je pense donc je suis") == "je pense donc je suis"
+    assert collapse_repeats("oui oui") == "oui oui"  # trop court pour être une boucle

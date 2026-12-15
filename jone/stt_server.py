@@ -89,7 +89,22 @@ def collapse_repeats(text: str) -> str:
     for sentence in (s.strip() for s in _SENTENCES.findall(text)):
         if sentence and (not out or sentence.lower() != out[-1].lower()):
             out.append(sentence)
-    return " ".join(out)
+    return _collapse_word_loop(" ".join(out))
+
+
+def _collapse_word_loop(text: str) -> str:
+    """Même défaut sans ponctuation : « Sibo parle plus fort Sibo parle plus fort… »
+    (mesuré sur le robot) devient « Sibo parle plus fort »."""
+    words = text.split()
+    norm = [w.lower().strip(",.;:!?") for w in words]
+    n = len(words)
+    for period in range(2, n // 2 + 1):
+        repeats = 1
+        while (repeats + 1) * period <= n and norm[repeats * period:(repeats + 1) * period] == norm[:period]:
+            repeats += 1
+        if repeats >= 2 and repeats * period >= 0.8 * n:
+            return " ".join(words[:period])
+    return text
 
 
 def _compression_ratio(text: str) -> float:
@@ -188,7 +203,8 @@ class WhisperServerSTT:
                 self._process.kill()
 
     # --- transcription ------------------------------------------------------
-    def _request(self, wav: bytes, language: str, with_probs: bool, audio_s: float = 30.0) -> dict:
+    def _request(self, wav: bytes, language: str, with_probs: bool, audio_s: float = 30.0,
+                 prompt_language: str | None = None) -> dict:
         data = {
             "language": language,
             "response_format": "verbose_json",
@@ -197,7 +213,7 @@ class WhisperServerSTT:
             "no_timestamps": "true",
             "no_language_probabilities": "false" if with_probs else "true",
         }
-        prompt = prompt_for(self.prompt, language)
+        prompt = prompt_for(self.prompt, prompt_language or language)
         if prompt:
             data["prompt"] = prompt
         if self.min_audio_ctx:
@@ -227,7 +243,9 @@ class WhisperServerSTT:
             language, language_prob = self.language or prefer, 1.0
             res = self._request(wav, language, with_probs=False, audio_s=audio_s)
         else:
-            res = self._request(wav, "auto", with_probs=True, audio_s=audio_s)
+            # Vocabulaire de la langue de la conversation, s'il y en a une : celui de la
+            # détection auto fait inventer « Sibo » sur le bruit.
+            res = self._request(wav, "auto", with_probs=True, audio_s=audio_s, prompt_language=prefer)
             probs = res.get("language_probabilities") or {}
             language, language_prob = choose_language(
                 probs, self.languages, self.default_language, self.language_margin,

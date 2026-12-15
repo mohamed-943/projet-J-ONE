@@ -50,7 +50,7 @@ DEFAULTS: dict[str, Any] = {
         "min_switch_s": 1.5,  # énoncé plus court : la langue de la conversation est gardée
         # Vocabulaire donné à Whisper par langue (voir config.yaml).
         "prompt": {"fr": "Conversation avec le robot Sibo.", "en": "Conversation with the robot Sibo.",
-                   "auto": "Sibo, Sibo, Sibo."},
+                   "auto": "Conversation avec le robot Sibo. Conversation with the robot Sibo."},
         "detect_model": "tiny",  # modèle rapide pour la détection de langue
         "cpu_threads": 0,  # 0 : tous les cœurs
         "backend": "faster-whisper",  # faster-whisper | whisper-server (GPU de la Jetson)
@@ -88,6 +88,7 @@ DEFAULTS: dict[str, Any] = {
         "min_speech_ratio": 0.3,  # part de parole (VAD) pour lancer une vérification
         "min_new_words": 3,  # sans mot d'interruption : mots absents de la réponse
         "min_logprob": -0.8,
+        "confirm_windows": 2,  # fenêtres de suite avec des mots nouveaux pour interrompre
     },
     "wake_word": {
         "enabled": False,

@@ -62,7 +62,8 @@ def build_pipeline(cfg: dict, text_mode: bool = False):
             segmenter=SpeechSegmenter.from_config(SileroVAD(a["sample_rate"]), cfg),
             stt=stt,
             # VAD séparé : le détecteur tourne dans son propre fil, pendant la réponse.
-            barge_in=(BargeInMonitor.from_config(cfg, mic, SileroVAD(a["sample_rate"]), stt)
+            barge_in=(BargeInMonitor.from_config(cfg, mic, SileroVAD(a["sample_rate"]), stt,
+                                                 TranscriptFilter.from_config(cfg))
                       if cfg["barge_in"]["enabled"] else None),
             text_filter=TranscriptFilter.from_config(cfg),
             wake=WakeWordGate.from_config(cfg),

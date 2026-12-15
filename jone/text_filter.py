@@ -52,6 +52,8 @@ DEFAULT_BLACKLIST = [
 SUSPICIOUS_SHORT = [
     "merci", "merci à tous", "merci beaucoup", "au revoir", "bonne journée",
     "thank you", "thanks", "thank you very much", "bye", "goodbye",
+    # le nom du robot seul : Whisper l'invente sur du bruit à cause du vocabulaire donné
+    "sibo", "hey sibo", "bonjour sibo",
 ]
 SUSPICIOUS_MAX_NO_SPEECH = 0.3
 SUSPICIOUS_MIN_LOGPROB = -0.6

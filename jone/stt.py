@@ -102,7 +102,7 @@ class WhisperSTT:
     def from_config(cls, cfg: dict) -> "WhisperSTT":
         return cls(**{k: v for k, v in cfg["stt"].items() if k not in ("backend", "server")})
 
-    def _run(self, samples: np.ndarray, language: str | None):
+    def _run(self, samples: np.ndarray, language: str | None, prompt_language: str | None = None):
         segments, info = self.model.transcribe(
             samples,
             language=language,
@@ -111,7 +111,7 @@ class WhisperSTT:
             # douteux : chacun coûte une passe complète (13 à 29 s mesurées sur la
             # Jetson), et le filtre de transcription écarte de toute façon ces cas.
             temperature=0.0,
-            initial_prompt=prompt_for(self.prompt, language),
+            initial_prompt=prompt_for(self.prompt, prompt_language or language),
             vad_filter=False,  # déjà fait par Silero en amont
             condition_on_previous_text=False,
             without_timestamps=True,
@@ -155,7 +155,7 @@ class WhisperSTT:
             language, language_prob = self.detect_language(samples, prefer, strong)
             segments, _ = self._run(samples, language)
         else:
-            segments, info = self._run(samples, None)
+            segments, info = self._run(samples, None, prompt_language=prefer)
             detected = info.language
             language, language_prob = self._choose(info, prefer, strong)
             if language != detected:
