@@ -122,9 +122,10 @@ tts:                            # EF-08
   default_language: fr
   voices:                       # une voix par langue supplémentaire
     en: voices/en_US-ryan-medium.onnx
-  length_scale: 1.0             # > 1 : voix plus lente
-  noise_scale: null             # variation de l'intonation (null : valeur de la voix)
-  noise_w: null                 # variation du rythme (null : valeur de la voix)
+  # Variante 4 de tools/ecoute_voix.py, choisie à l'écoute le 15/12 : très vivante, un peu posée
+  length_scale: 1.05            # > 1 : voix plus lente
+  noise_scale: 0.95             # variation de l'intonation (null : valeur de la voix)
+  noise_w: 1.2                  # variation du rythme (null : valeur de la voix)
   target_dbfs: -16              # niveau moyen identique pour toutes les voix (null : d'origine)
   use_cuda: false
 
