@@ -143,7 +143,7 @@ tts:                            # EF-08
     voices: {}                  # voix par langue, si on préfère (ex. en: en-US-AndrewMultilingualNeural)
     rate: "0%"                  # débit : "-5%" plus posé, "+5%" plus rapide
   elevenlabs:
-    voice_id: iP95p4xoKVk53GoZ742B   # « Chris », choisie à l'écoute parmi 13 voix d'homme (15/12)
+    voice_id: JBFqnCBsd6RMkjVDRZzb   # « George », choisie à l'écoute parmi 13 voix d'homme (15/12)
     model_id: eleven_flash_v2_5 # modèle rapide (environ 100 ms), français et anglais
     stability: 0.4              # plus bas : plus expressif
     similarity_boost: 0.75
