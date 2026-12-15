@@ -1,6 +1,6 @@
 # J-ONE — État d'avancement : reconnaissance vocale avec notre propre Transformer
 
-*Dernière mise à jour : 27 novembre 2026 · Branche `stt-transformer-junior` · Dossier [`recherche/stt_transformer/`](../recherche/stt_transformer/)*
+*Dernière mise à jour : 15 décembre 2026 · Branche `stt-transformer-junior` · Dossier [`recherche/stt_transformer/`](../recherche/stt_transformer/)*
 
 Ce document fait le point, en deux pages, sur la partie **reconnaissance vocale (STT) développée de zéro**. Le détail de chaque étape et de chaque décision est dans le [journal du projet](../recherche/stt_transformer/JOURNAL_PROJET.md). La théorie et le code commenté sont dans les [notions théoriques](../recherche/stt_transformer/NOTIONS_THEORIQUES.md).
 
@@ -13,11 +13,12 @@ Ce document fait le point, en deux pages, sur la partie **reconnaissance vocale 
   - avec **SpecAugment** (une augmentation de données), l'overfitting a disparu : **WER de 70,8 %**, **CER de 26,1 %**, en 80 époques au lieu de 200 ;
   - le modèle **entend** correctement la plupart des sons, mais **orthographie** encore mal les mots. Il manque maintenant surtout de **données**.
 - **Fait :** l'analyse (EDA) du **grand dataset** (*Scripted Speech 27.0* FR) : **894 h** de train et **10 295 voix**, soit 47 fois plus d'heures que le petit dataset. Les données sont propres, et nos choix précédents restent valables.
-- **Fait :** l'entraînement du même modèle (taille S, avec SpecAugment) sur le **grand dataset** : 20 époques, environ 21 h de GPU en 3 sessions (Colab puis Kaggle). **WER de 37,4 %** et **CER de 11,0 %** sur le dev officiel (16 207 clips), sans overfitting. Le dev n'est pas le même que pour les essais précédents : une comparaison sur les mêmes clips reste à faire.
+- **Fait :** l'entraînement du même modèle (taille S, avec SpecAugment) sur le **grand dataset** : 20 époques, environ 21 h de GPU en 3 sessions (Colab puis Kaggle). **WER de 37,4 %** et **CER de 11,0 %** sur le dev officiel (16 207 clips), sans overfitting. Le dev n'est pas le même que pour les essais précédents : la comparaison sur les mêmes clips est plus bas.
 - **Fait :** l'évaluation unique sur le **test officiel** (15 936 clips, voix jamais entendues, jamais utilisées pour choisir) : **WER de 43,3 %** et **CER de 14,4 %**. **C'est le chiffre à annoncer pour le modèle actuel.** Il est 6 points plus haut que sur le dev.
 - **Fait :** la **vraie comparaison**, sur les mêmes 484 clips de l'ancien dev : **70,8 % → 38,3 %** de WER, presque deux fois moins d'erreurs, avec le même modèle. Seules les données ont changé.
 - **Fait :** la **vitesse sur CPU** (portable Intel i5 de 2017) : **RTF de 0,014**, soit environ 70 fois plus rapide que le temps réel, et 75 ms d'attente par phrase. La vitesse n'est pas un problème pour le robot : la limite est la précision.
-- **Place dans le robot :** ce modèle est un **travail de recherche**. Le pipeline du robot continue d'utiliser **Whisper** ([`jone/stt.py`](../jone/stt.py)) tant que notre modèle n'atteint pas une qualité comparable. La comparaison sera faite avec les mêmes métriques (WER, RTF).
+- **Fait :** la **comparaison avec Whisper turbo**, le modèle du robot, sur les mêmes 15 936 clips du test officiel : **WER de 15,1 % pour Whisper, 43,3 % pour notre modèle**. Whisper fait presque 3 fois moins d'erreurs. Notre modèle est environ 26 fois plus rapide sur le même GPU.
+- **Place dans le robot :** l'objectif est que notre modèle **remplace Whisper**, mais il n'est pas encore assez précis. Le pipeline du robot continue d'utiliser **Whisper** ([`jone/stt.py`](../jone/stt.py)) tant que notre modèle n'atteint pas une qualité comparable.
 
 ## 2. Ce qui est fait
 
@@ -35,6 +36,7 @@ Ce document fait le point, en deux pages, sur la partie **reconnaissance vocale 
 | Entraînement sur le grand dataset | ✅ | 20 époques (382 640 steps), sauvegardes tous les 2 000 steps et reprise au milieu d'une époque. **WER dev 37,4 %, CER dev 11,0 %** |
 | Évaluation sur le test officiel | ✅ | Mesurée une seule fois, sur 15 936 clips : **WER 43,3 %, CER 14,4 %**. WER de 56,5 % sur les clips de moins de 3 s |
 | Comparaison sur l'ancien dev et RTF | ✅ | Mêmes 484 clips : **70,8 % → 38,3 %** de WER. Ancien test : 44,7 %. **RTF CPU 0,014**, latence médiane 75 ms |
+| Comparaison avec Whisper turbo | ✅ | Mêmes 15 936 clips du test officiel : WER de **15,1 % pour Whisper**, 43,3 % pour notre modèle. Latence médiane sur GPU T4 : 332 ms contre **12 ms** |
 
 ## 3. Résultats
 
@@ -57,6 +59,26 @@ Ce document fait le point, en deux pages, sur la partie **reconnaissance vocale 
 - Avec le **même modèle**, seules les **données** ont changé : le diagnostic de sous-apprentissage était le bon.
 - Le WER plafonne pendant les 2 dernières époques, quand le learning rate approche de 0.
 - La norme du gradient a augmenté pendant tout l'entraînement (de 1,2 à 3,8 en moyenne). Le clipping l'a contenue sans effet sur la loss, mais c'est à surveiller pour un modèle plus gros.
+
+### Notre modèle et Whisper sur le même test
+
+Whisper est réglé comme sur le robot (large-v3-turbo, `int8_float16`, `beam_size=1`), avec la langue forcée en français. Les deux modèles passent sur les mêmes 15 936 clips et le même GPU T4.
+
+| Mesure | Notre modèle | Whisper turbo |
+|---|---|---|
+| **WER** | **43,3 %** | **15,1 %** |
+| **CER** | 14,4 % | 5,8 % |
+| WER sans la ponctuation | 41,1 % | 12,5 % |
+| WER sans la ponctuation, clips < 3 s | 51,0 % | 22,2 % |
+| RTF | **0,0022** | 0,0569 |
+| Latence médiane par clip | **12 ms** | 332 ms |
+| Nombre de paramètres | 3,6 M | environ 809 M |
+
+**Lecture :**
+- L'objectif du robot est un WER sous 20 %. Whisper l'atteint sur ce test, pas notre modèle.
+- Les phrases courtes sont les plus difficiles pour les deux modèles.
+- Sur GPU, Whisper est déjà bien plus rapide que le temps réel : notre avance en vitesse compte surtout sans GPU.
+- **Deux précautions :** Whisper a peut-être déjà entendu ces clips, car OpenAI ne publie pas la liste exacte de ses données. Et le test contient de la parole lue, pas une conversation avec le robot.
 
 ### Essai 1 : SpecAugment (petit dataset)
 
@@ -108,15 +130,14 @@ Chaque décision est justifiée dans le journal. Un tableau de synthèse s'y tro
 
 ## 5. Prochaines étapes
 
-1. **Whisper sur le même test officiel** (WER et RTF). *(Test officiel : fait, WER 43,3 %. Ancien dev : fait, 70,8 % → 38,3 %. RTF CPU : fait, 0,014.)*
-2. **Peut-être, un modèle plus gros** : la mémoire GPU et la vitesse sur CPU le permettent largement.
-3. **Ensuite :** ajouter un modèle de langue au décodage, pour corriger l'orthographe, et régler le dropout.
-4. **Évaluation finale :**
-   - WER sur le **test**, lu et spontané, mesuré une seule fois ;
-   - WER par durée de clip ;
-   - **RTF** (vitesse par rapport au temps réel) ;
-   - **comparaison avec Whisper**, avec les outils de l'équipe (`tools/bench_stt.py`).
-5. **Ensuite :** l'anglais, puis la synthèse vocale (TTS).
+L'objectif est de passer **sous 20 % de WER**, puis de remplacer Whisper dans le robot. Pistes, dans un ordre encore à décider :
+
+- **Un modèle de langue au décodage**, pour corriger l'orthographe. Il ne demande aucun réentraînement.
+- **Les voix de l'équipe :** les enregistrer (`tools/enregistrer_corpus.py`), mesurer notre modèle dessus (`tools/bench_stt.py`), puis le fine-tuner. **L'équipe peut aider ici**, en enregistrant surtout des ordres courts.
+- **Un modèle plus gros ou un Conformer :** la mémoire GPU et la vitesse le permettent largement.
+- **Une mesure sur la parole spontanée**, plus proche d'une conversation que la parole lue.
+- **L'intégration au robot :** une classe avec la même interface que `WhisperSTT`.
+- **L'anglais**, puis la synthèse vocale (TTS). Le robot est bilingue, notre modèle ne connaît que le français.
 
 ## 6. Contraintes à connaître
 

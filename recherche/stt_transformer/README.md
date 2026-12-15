@@ -22,6 +22,7 @@ Ce dossier ne modifie rien dans `jone/`. Le robot continue d'utiliser Whisper ta
 - Le **WER** est le pourcentage de mots faux, et le **CER** le pourcentage de lettres fausses. Ils sont mesurés sur le dev, composé de locuteurs jamais entendus.
 - Le modèle **entend** correctement la plupart des sons (CER de 11 % sur le grand dataset), mais **orthographie** encore mal certains mots : il n'a pas de modèle de langue.
 - Pour le robot, l'objectif est un **WER inférieur à 20 %**.
+- **Whisper turbo, le modèle du robot, obtient 15,1 % de WER et 5,8 % de CER sur les mêmes 15 936 clips.** Il fait presque 3 fois moins d'erreurs que notre modèle, qui est environ 26 fois plus rapide sur le même GPU T4.
 - **Entraînement sur le grand dataset et évaluation sur le test faits.** Les phrases de moins de 3 s sont les plus mal reconnues (WER 56,5 %).
 
 ![Courbes de l'entraînement sur le grand dataset](figures/courbes_grand_s_specaug_20ep.png)
@@ -62,6 +63,7 @@ Le modèle de taille « S » a 3,6 M de paramètres : `d_model` 144, 12 blocs, 4
 | 13 | Entraînement sur le grand dataset (20 époques) | **WER 37,4 %, CER 11,0 %** (dev officiel), sans overfitting. 3 sessions (Colab, puis Kaggle) avec reprise depuis `last.pt` | `stt_07_entrainement_grand_dataset.ipynb`, `figures/courbes_grand_s_specaug_20ep.png` |
 | 14 | Évaluation sur le test officiel | **WER 43,3 %, CER 14,4 %** (15 936 clips), mesurés une seule fois. WER par durée de clip | `stt_08_evaluation_test.ipynb` |
 | 15 | Vraie comparaison et vitesse | Ancien dev (mêmes 484 clips) : **70,8 % → 38,3 %**. Ancien test : 44,7 %. **RTF CPU 0,014**, latence médiane 75 ms | `stt_09_comparaison_ancien_dev_test.ipynb` |
+| 16 | Whisper contre notre modèle | Mêmes 15 936 clips du test officiel : WER de **15,1 % pour Whisper turbo**, 43,3 % pour notre modèle. Latence médiane sur T4 : 332 ms contre **12 ms** | `stt_10_whisper_test_officiel.ipynb` |
 
 ## Contenu du dossier
 
@@ -85,6 +87,8 @@ Le modèle de taille « S » a 3,6 M de paramètres : `d_model` 144, 12 blocs, 4
 | `stt_07_entrainement_grand_dataset_colab.ipynb` | La même chose sur Google Colab (sauvegardes dans Google Drive) |
 | `stt_08_evaluation_test.ipynb` | Évaluation unique de `best.pt` sur le test officiel, globale et par durée de clip (aucune phrase affichée) |
 | `stt_09_comparaison_ancien_dev_test.ipynb` | `best.pt` sur l'ancien dev et l'ancien test (comparaison avec le petit dataset) et RTF sur CPU, en local (aucune phrase affichée) |
+| `stt_10_whisper_test_officiel.ipynb` | Whisper turbo et notre modèle sur le test officiel : WER, CER et vitesse sur le même GPU (aucune phrase affichée) |
+| `stt_10_whisper_test_officiel_colab.ipynb` | La même chose, préparée pour Google Colab |
 | `figures/` | Courbes des entraînements, pour le rapport |
 | `JOURNAL_PROJET.md` | Journal des expériences, des résultats et des décisions |
 | `NOTIONS_THEORIQUES.md` | Notions théoriques, avec le code commenté |
@@ -131,8 +135,10 @@ L'entraînement se fait sur un GPU T4 de Kaggle (30 h par semaine), dans un note
 
 ## Prochaines étapes
 
-1. Whisper sur le même test officiel (WER et RTF). Fait : ancien dev (70,8 % → 38,3 %) et RTF sur CPU (0,014), voir `stt_09`.
-2. Peut-être, un modèle plus gros (la vitesse le permet).
-3. Un modèle de langue au décodage, pour corriger l'orthographe.
-4. L'évaluation finale : WER sur le test (parole lue et spontanée), RTF, et comparaison avec Whisper (`tools/bench_stt.py`).
-5. L'anglais, puis la synthèse vocale (TTS).
+L'objectif est de **remplacer Whisper** dans le robot. Pistes, dans un ordre encore à décider :
+
+- un modèle de langue au décodage, pour corriger l'orthographe, sans réentraînement ;
+- les voix de l'équipe : les enregistrer, mesurer notre modèle dessus (`tools/bench_stt.py`), puis le fine-tuner ;
+- un modèle plus gros ou un Conformer (la vitesse le permet) ;
+- une mesure sur la parole spontanée ;
+- l'anglais, puis la synthèse vocale (TTS).

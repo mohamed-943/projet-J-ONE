@@ -866,3 +866,65 @@ Les **paramètres** sont les 3,6 M de poids du modèle : ils sont **appris** par
 **Disque :** il ne restait que 1,9 Go sur C:. On a vidé le cache de `uv` (1,7 Go) et supprimé un modèle Hugging Face d'un autre projet (`multilingual-e5-base`, 1,1 Go), avec l'accord de l'utilisateur. Le modèle Whisper turbo téléchargé (1,6 Go) a été **supprimé après l'essai**, parce qu'il ne restait plus que 298 Mo. `faster-whisper` est ajouté aux dépendances (`pyproject.toml`).
 
 **Prochaine étape :** lancer `stt_10` sur Kaggle dès que le quota GPU revient (même commande, rien à modifier).
+
+## 2026-12-04 — Whisper contre notre modèle sur le test officiel : 15,1 % contre 43,3 % de WER
+
+**Pourquoi :** le robot utilise Whisper. Pour savoir si notre modèle peut un jour le remplacer, il faut mesurer l'écart sur **le même examen** : mêmes clips, mêmes règles de comptage, même GPU.
+
+**Où :** `stt_10_whisper_test_officiel.ipynb`, sur Kaggle (GPU T4), 2 h 01 au total, dont 1 h 34 pour les 15 936 clips. Les chiffres sont dans `whisper_result.json` (*Output* du notebook). Aucune phrase n'a été affichée ni sauvegardée.
+
+**Les conditions :**
+- **Whisper réglé comme sur le robot :** large-v3-turbo, `int8_float16`, `beam_size=1`. Seule différence : la langue est forcée en français.
+- **Notre modèle :** `best.pt` (époque 19, step 363 508).
+- **Deux façons de compter**, les mêmes pour les deux modèles : **(a)** avec la ponctuation, notre protocole depuis le début ; **(b)** sans la ponctuation, pour mesurer seulement les mots.
+
+**Résultats : la précision (15 936 clips)**
+
+| Mesure | Notre modèle | Whisper turbo | Écart |
+|---|---|---|---|
+| **WER (a)**, avec ponctuation | **43,34 %** | **15,05 %** | 28,3 points |
+| CER (a) | 14,43 % | 5,80 % | 8,6 points |
+| WER (b), sans ponctuation | 41,07 % | 12,47 % | 28,6 points |
+| CER (b) | 14,09 % | 5,36 % | 8,7 points |
+
+| Durée du clip | Clips | WER (b), notre modèle | WER (b), Whisper turbo |
+|---|---|---|---|
+| < 3 s | 486 | 50,96 % | 22,23 % |
+| 3 à 5 s | 4 791 | 41,51 % | 12,82 % |
+| 5 à 7 s | 6 746 | 39,63 % | 11,13 % |
+| ≥ 7 s | 3 913 | 42,47 % | 13,80 % |
+
+**Résultats : la vitesse (même GPU T4, un clip à la fois)**
+
+| Mesure | Notre modèle | Whisper turbo |
+|---|---|---|
+| RTF | **0,0022** | 0,0569 |
+| Latence médiane par clip | **12 ms** | 332 ms |
+
+**Lecture :**
+- **Whisper fait presque 3 fois moins d'erreurs** (43,34 / 15,05 ≈ 2,9). Notre modèle ne peut pas encore le remplacer.
+- **Notre modèle est environ 26 fois plus rapide** sur le même GPU. Mais avec un RTF de 0,057, Whisper est déjà bien plus rapide que le temps réel : sur GPU, la vitesse ne compense pas l'écart de précision. Elle compte surtout sans GPU (entrée du 2026-11-27).
+- **La ponctuation n'explique pas l'écart :** la retirer fait baisser le WER de 2,3 points pour nous et de 2,6 points pour Whisper. La différence entre les deux modèles ne change presque pas.
+- **Les clips courts sont les plus difficiles pour les deux modèles.** Même Whisper dépasse 20 % de WER sous 3 s. Ce n'est donc pas un défaut propre à notre modèle, mais cela compte pour les ordres courts donnés au robot.
+- **Le 43,34 % de `stt_08` est retrouvé au centième**, alors que les clips passent ici un par un et non par 32 : les deux mesures se confirment. Aucun choix n'a été fait à partir de ce résultat.
+- **Objectif du robot :** un WER sous 20 %. Whisper l'atteint sur ce test, pas notre modèle.
+
+**Limites de la comparaison :**
+- **Les moyens sont très différents :** notre modèle a 3,6 M de paramètres et 894 h d'entraînement. Whisper turbo a environ 809 M de paramètres, soit environ 225 fois plus, et Whisper a été entraîné sur bien plus de données.
+- **Whisper a peut-être déjà entendu ces clips :** OpenAI ne publie pas la liste exacte de ses données d'entraînement.
+- **Whisper écrit des chiffres dans 4,55 % des clips** (« 3 » au lieu de « trois »), ce qui est compté comme une erreur. Son vrai WER est donc un peu plus bas.
+- **La langue est forcée en français.** En détection automatique, le réglage réel du robot, Whisper se trompe de langue sur 13 clips sur 1 000 (1,3 %).
+- **Le test contient de la parole lue**, pas de la conversation avec un robot. Le WER avec les voix de l'équipe reste à mesurer.
+
+**Problèmes rencontrés et corrections dans `stt_10` :**
+- **cuBLAS 12 :** `faster-whisper` en a besoin. Le notebook l'installe et le charge maintenant lui-même.
+- **Bon modèle :** un `assert` arrête tout si `best.pt` n'est pas celui du step 363 508.
+- **Secret Kaggle :** une version envoyée avec la commande `kaggle` ne peut pas lire la clé MDC. Il faut lancer le notebook depuis le site (*Save & Run All*).
+
+**Objectif précisé ce jour-là :** notre modèle doit à terme **remplacer Whisper** dans le robot, pour transcrire la voix de l'équipe vers le LLM.
+
+**Pistes (ordre à décider) :**
+- un modèle de langue au décodage : aucun réentraînement, α et β réglés sur le **dev**, jamais sur le test ;
+- enregistrer les voix de l'équipe (`tools/enregistrer_corpus.py`), mesurer notre modèle dessus (`tools/bench_stt.py`), puis le fine-tuner, en gardant des enregistrements à part pour le test ;
+- un modèle plus gros ou un Conformer ;
+- l'anglais : le robot est bilingue, notre modèle ne connaît que le français.
