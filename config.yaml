@@ -131,7 +131,8 @@ tts:                            # EF-08
   noise_w: 1.2                  # variation du rythme (null : valeur de la voix)
   target_dbfs: -16              # niveau moyen identique pour toutes les voix (null : d'origine)
   # Voix plus humaine dans le cloud ; Piper (ci-dessus) reste la voix de secours sans Internet.
-  backend: piper                # piper | azure (AZURE_SPEECH_KEY) | elevenlabs (ELEVENLABS_API_KEY)
+  # Sans clé dans .env, ou sans Internet, la voix Piper est utilisée automatiquement.
+  backend: elevenlabs           # piper | azure (AZURE_SPEECH_KEY) | elevenlabs (ELEVENLABS_API_KEY)
   cloud:
     timeout_s: 4.0              # au-delà, la phrase est dite par Piper
     connect_timeout_s: 2.0
@@ -142,7 +143,7 @@ tts:                            # EF-08
     voices: {}                  # voix par langue, si on préfère (ex. en: en-US-AndrewMultilingualNeural)
     rate: "0%"                  # débit : "-5%" plus posé, "+5%" plus rapide
   elevenlabs:
-    voice_id: ""                # identifiant de la voix choisie sur elevenlabs.io (Voices)
+    voice_id: iP95p4xoKVk53GoZ742B   # « Chris », choisie à l'écoute parmi 13 voix d'homme (15/12)
     model_id: eleven_flash_v2_5 # modèle rapide (environ 100 ms), français et anglais
     stability: 0.4              # plus bas : plus expressif
     similarity_boost: 0.75

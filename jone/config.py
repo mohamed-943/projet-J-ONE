@@ -134,11 +134,11 @@ DEFAULTS: dict[str, Any] = {
         "noise_w": 1.2,  # variation du rythme (None : valeur de la voix)
         "target_dbfs": -16.0,  # niveau moyen de chaque phrase, identique pour toutes les voix
         # piper (local) | azure | elevenlabs (voix cloud, Piper en secours sans Internet)
-        "backend": "piper",
+        "backend": "elevenlabs",
         "cloud": {"timeout_s": 4.0, "connect_timeout_s": 2.0, "retry_cooldown_s": 30.0},
         "azure": {"region": "francecentral", "voice": "fr-FR-RemyMultilingualNeural",
                   "voices": {}, "rate": "0%"},
-        "elevenlabs": {"voice_id": "", "model_id": "eleven_flash_v2_5", "stability": 0.4,
+        "elevenlabs": {"voice_id": "iP95p4xoKVk53GoZ742B", "model_id": "eleven_flash_v2_5", "stability": 0.4,
                        "similarity_boost": 0.75, "style": 0.2},
         "use_cuda": False,
     },
