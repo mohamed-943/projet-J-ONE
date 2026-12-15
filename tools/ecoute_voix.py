@@ -1,6 +1,7 @@
 """Écoute comparée de réglages de voix, sur le haut-parleur du robot.
 
     python tools/ecoute_voix.py [--lang fr en] [--sortie g1|sounddevice]
+    python tools/ecoute_voix.py --moteur azure      # voix cloud (clé dans .env)
 
 Le robot annonce chaque variante (« Variante un »…) puis dit la même phrase. On
 choisit à l'oreille, puis on reporte les valeurs retenues dans config.local.yaml
@@ -11,6 +12,7 @@ de chaque variante est affiché pour vérifier l'égalisation.
 from __future__ import annotations
 
 import argparse
+import time
 
 import numpy as np
 
@@ -18,6 +20,7 @@ import _bootstrap  # noqa: F401
 from jone.audio_output import create_speaker
 from jone.config import load_config, resolve_path
 from jone.tts import PiperTTS
+from jone.tts_cloud import create_tts
 
 PHRASES = {
     "fr": "Ah, bonjour ! Je suis Sibo, ravi de vous rencontrer. Hmm… bonne question ! Je crois bien que la réponse est oui.",
@@ -43,11 +46,15 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--lang", nargs="+", default=["fr", "en"], choices=["fr", "en"])
     p.add_argument("--sortie", default=None, choices=["g1", "sounddevice", "none"])
+    p.add_argument("--moteur", choices=["azure", "elevenlabs"],
+                   help="écouter la voix cloud au lieu des variantes de Piper")
     args = p.parse_args()
 
     cfg = load_config()
     if args.sortie:
         cfg["audio_output"]["backend"] = args.sortie
+    if args.moteur:
+        return listen_cloud(cfg, args)
     t = cfg["tts"]
     paths = {t["default_language"]: t["voice_model"], **t["voices"]}
     speaker = create_speaker(cfg)
@@ -68,6 +75,25 @@ def main():
     finally:
         speaker.close()
     print("\nNoter la variante préférée pour chaque langue.")
+
+
+def listen_cloud(cfg: dict, args) -> None:
+    cfg["tts"]["backend"] = args.moteur
+    tts = create_tts(cfg)
+    speaker = create_speaker(cfg)
+    try:
+        for lang in args.lang:
+            t0 = time.perf_counter()
+            pcm = tts.synthesize(PHRASES[lang], language=lang)
+            ms = (time.perf_counter() - t0) * 1000
+            print(f"[{lang}] voix : {getattr(tts, 'last_backend', 'piper')}, synthèse {ms:.0f} ms, "
+                  f"niveau {level_dbfs(pcm):.1f} dBFS")
+            speaker.begin_response()
+            speaker.enqueue(pcm)
+            speaker.enqueue(b"\x00\x00" * 16000)
+            speaker.wait_until_done()
+    finally:
+        speaker.close()
 
 
 if __name__ == "__main__":

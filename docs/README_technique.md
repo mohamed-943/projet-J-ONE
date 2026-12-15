@@ -318,7 +318,11 @@ Liste de messages `{"role", "content"}`. `with_user(text)` construit la requête
 
 ### 4.9 `tts.py` — synthèse
 
-`PiperTTS.synthesize(text) -> bytes` (PCM 16 kHz mono int16 LE). Compatible avec l'API de piper-tts ≥ 1.3 (`voice.synthesize(text, syn_config)` → `AudioChunk.audio_int16_bytes`) et avec l'ancienne (`synthesize_stream_raw`), détectée par `hasattr`. La voix siwis « medium » sort en 22 050 Hz et est rééchantillonnée.
+`PiperTTS.synthesize(text) -> bytes` (PCM 16 kHz mono int16 LE). Compatible avec l'API de piper-tts ≥ 1.3 (`voice.synthesize(text, syn_config)` → `AudioChunk.audio_int16_bytes`) et avec l'ancienne (`synthesize_stream_raw`), détectée par `hasattr`. Voix d'homme : fr_FR-tom (44,1 kHz) et en_US-ryan (22,05 kHz), rééchantillonnées en 16 kHz.
+
+Réglages (`tts.*`) : `noise_scale` (intonation), `noise_w` (rythme), `length_scale` (vitesse), choisis à l'écoute avec `tools/ecoute_voix.py` (variante 4 : 0,95 / 1,2 / 1,05). `target_dbfs` ramène chaque phrase au même niveau moyen, avec un limiteur doux (`audio_utils.normalize_loudness`) : fr_FR-tom était 7 dB plus faible que en_US-ryan.
+
+**Voix cloud** (`tts_cloud.py`, `tts.backend: azure | elevenlabs`) : voix plus humaine, Piper restant la voix de secours. `create_tts(cfg)` renvoie `AzureTTS` ou `ElevenLabsTTS`, qui demandent directement du PCM 16 kHz (`raw-16khz-16bit-mono-pcm`, `pcm_16000`). En cas d'erreur (réseau, quota, clé), la phrase est dite par Piper, et le cloud n'est retenté qu'après `tts.cloud.retry_cooldown_s`. Azure utilise une voix « Multilingual » (`fr-FR-RemyMultilingualNeural`) : le même timbre parle français et anglais, avec la langue indiquée par une balise `<lang>` en SSML. Clés dans `.env` : `AZURE_SPEECH_KEY`, `ELEVENLABS_API_KEY`. Essai sur le haut-parleur : `python tools/ecoute_voix.py --moteur azure`.
 
 ### 4.10 `audio_utils.py` — format audio
 

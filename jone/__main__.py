@@ -39,7 +39,7 @@ def build_pipeline(cfg: dict, text_mode: bool = False):
     from .led import create_led
     from .llm.router import create_router
     from .pipeline import VoicePipeline
-    from .tts import MultiVoiceTTS
+    from .tts_cloud import create_tts
 
     llm_cfg = cfg["llm"]
     router = create_router(cfg)
@@ -74,7 +74,7 @@ def build_pipeline(cfg: dict, text_mode: bool = False):
         router=router,
         conversation=Conversation(llm_cfg["history_max_turns"]),
         system_prompt=load_system_prompt(resolve_path(llm_cfg["system_prompt_file"])),
-        tts=MultiVoiceTTS.from_config(cfg),
+        tts=create_tts(cfg),
         speaker=create_speaker(cfg),
         led=create_led(cfg),
         exchange_log=ExchangeLogger(resolve_path(cfg["logging"]["dir"])),

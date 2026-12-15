@@ -130,6 +130,23 @@ tts:                            # EF-08
   noise_scale: 0.95             # variation de l'intonation (null : valeur de la voix)
   noise_w: 1.2                  # variation du rythme (null : valeur de la voix)
   target_dbfs: -16              # niveau moyen identique pour toutes les voix (null : d'origine)
+  # Voix plus humaine dans le cloud ; Piper (ci-dessus) reste la voix de secours sans Internet.
+  backend: piper                # piper | azure (AZURE_SPEECH_KEY) | elevenlabs (ELEVENLABS_API_KEY)
+  cloud:
+    timeout_s: 4.0              # au-delà, la phrase est dite par Piper
+    connect_timeout_s: 2.0
+    retry_cooldown_s: 30        # après un échec, le cloud est retenté au bout de 30 s
+  azure:
+    region: francecentral       # région de la ressource Speech créée sur le portail Azure
+    voice: fr-FR-RemyMultilingualNeural   # voix d'homme multilingue : même timbre en français et en anglais
+    voices: {}                  # voix par langue, si on préfère (ex. en: en-US-AndrewMultilingualNeural)
+    rate: "0%"                  # débit : "-5%" plus posé, "+5%" plus rapide
+  elevenlabs:
+    voice_id: ""                # identifiant de la voix choisie sur elevenlabs.io (Voices)
+    model_id: eleven_flash_v2_5 # modèle rapide (environ 100 ms), français et anglais
+    stability: 0.4              # plus bas : plus expressif
+    similarity_boost: 0.75
+    style: 0.2
   use_cuda: false
 
 audio_output:                   # EF-09, EF-10
