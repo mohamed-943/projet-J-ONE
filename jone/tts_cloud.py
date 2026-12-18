@@ -4,7 +4,9 @@ Deux services, au choix (`tts.backend`) :
 
 - `azure` : Azure AI Speech, voix neuronales. Une voix « Multilingual » parle
   français et anglais avec le même timbre. Clé : variable AZURE_SPEECH_KEY.
-- `elevenlabs` : ElevenLabs, modèle rapide eleven_flash_v2_5. Clé : ELEVENLABS_API_KEY.
+- `elevenlabs` : ElevenLabs, modèle rapide eleven_flash_v2_5. Clé : ELEVENLABS_API_KEY,
+  et des clés de réserve ELEVENLABS_API_KEY_2, _3… utilisées quand le quota de la
+  précédente est épuisé (plan gratuit : 10 000 crédits par mois et par compte).
 
 Les deux renvoient directement du PCM 16 kHz mono 16 bits. Si le service ne répond
 pas (pas d'Internet, quota, clé invalide), la phrase est dite par Piper, en local,
@@ -102,26 +104,48 @@ class ElevenLabsTTS(CloudTTS):
 
     def __init__(self, fallback, voice_id: str, model_id: str = "eleven_flash_v2_5",
                  stability: float = 0.5, similarity_boost: float = 0.75, style: float = 0.0,
-                 key: str | None = None, **kw):
+                 key: str | None = None, keys: list[str] | None = None, **kw):
         super().__init__(fallback, **kw)
-        self.key = key or os.environ.get("ELEVENLABS_API_KEY", "")
-        if not self.key:
+        self.keys = [k for k in (keys or ([key] if key else env_keys())) if k]
+        if not self.keys:
             raise RuntimeError("ELEVENLABS_API_KEY absente (.env)")
+        self._key = 0  # clé en cours ; les précédentes ont épuisé leur quota
         if not voice_id:
             raise RuntimeError("tts.elevenlabs.voice_id non renseigné")
         self.url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
         self.model_id = model_id
         self.settings = {"stability": stability, "similarity_boost": similarity_boost, "style": style}
 
+    @property
+    def key(self) -> str:
+        return self.keys[self._key]
+
     def _synthesize_cloud(self, text: str, language: str) -> bytes:
-        resp = self.client.post(self.url, params={"output_format": "pcm_16000"},
-                                headers={"xi-api-key": self.key}, json={
-                                    "text": text, "model_id": self.model_id,
-                                    "language_code": language, "voice_settings": self.settings,
-                                    "apply_text_normalization": "on"})
-        if resp.status_code != 200:
+        while True:
+            resp = self.client.post(self.url, params={"output_format": "pcm_16000"},
+                                    headers={"xi-api-key": self.key}, json={
+                                        "text": text, "model_id": self.model_id,
+                                        "language_code": language, "voice_settings": self.settings,
+                                        "apply_text_normalization": "on"})
+            if resp.status_code == 200:
+                return resp.content
+            # Quota épuisé, clé invalide ou paiement requis : clé de réserve suivante.
+            if resp.status_code in (401, 402, 403) and self._key + 1 < len(self.keys):
+                self._key += 1
+                log.warning("Clé ElevenLabs n° %d refusée (HTTP %d) : passage à la clé n° %d",
+                            self._key, resp.status_code, self._key + 1)
+                continue
             raise RuntimeError(f"HTTP {resp.status_code} : {resp.text[:150]}")
-        return resp.content
+
+
+def env_keys() -> list[str]:
+    """ELEVENLABS_API_KEY, puis ELEVENLABS_API_KEY_2, _3… dans l'ordre."""
+    keys = [os.environ.get("ELEVENLABS_API_KEY", "")]
+    n = 2
+    while os.environ.get(f"ELEVENLABS_API_KEY_{n}"):
+        keys.append(os.environ[f"ELEVENLABS_API_KEY_{n}"])
+        n += 1
+    return [k for k in keys if k]
 
 
 def create_tts(cfg: dict):

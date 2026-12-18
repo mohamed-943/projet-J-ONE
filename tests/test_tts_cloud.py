@@ -67,3 +67,30 @@ def test_http_error_falls_back_too():
     tts.client = FakeClient(status=401)
     tts.synthesize("Hello", language="en")
     assert piper.calls == [("Hello", "en")]
+
+
+def test_switches_to_backup_key_when_quota_exhausted(monkeypatch):
+    class QuotaClient(FakeClient):
+        def post(self, url, **kw):
+            if kw["headers"]["xi-api-key"] == "cle1":
+                self.requests.append((url, kw))
+                return types.SimpleNamespace(status_code=401, content=b"", text='{"code":"quota_exceeded"}')
+            return super().post(url, **kw)
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "cle1")
+    monkeypatch.setenv("ELEVENLABS_API_KEY_2", "cle2")
+    piper = Piper()
+    tts = ElevenLabsTTS(piper, voice_id="abc")
+    tts.client = QuotaClient()
+    tts.synthesize("Bonjour", language="fr")
+    tts.synthesize("Encore", language="fr")
+    keys = [kw["headers"]["xi-api-key"] for _, kw in tts.client.requests]
+    assert keys == ["cle1", "cle2", "cle2"] and piper.calls == [] and tts.last_backend == "elevenlabs"
+
+
+def test_all_keys_exhausted_falls_back_to_piper():
+    piper = Piper()
+    tts = ElevenLabsTTS(piper, voice_id="abc", keys=["a", "b"])
+    tts.client = FakeClient(status=401)
+    tts.synthesize("Bonjour", language="fr")
+    assert piper.calls == [("Bonjour", "fr")] and len(tts.client.requests) == 2
